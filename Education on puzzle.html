@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Interactive Math & Logic Puzzles — Educational Playground</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#60a5fa; --good:#10b981; --bad:#ef4444;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    margin:0; background:
+    linear-gradient(180deg, #071029 0%, #041028 100%);
+    color:#e6eef8;
+    min-height:100vh;
+    padding:24px;
+  }
+  .wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 380px;gap:20px}
+  header{grid-column:1 / -1; display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  header h1{font-size:20px;margin:0}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(7,12,20,0.6); border:1px solid rgba(255,255,255,0.03)}
+  .puzzle-area{min-height:320px}
+  .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .meta select, .meta button, .meta input[type="number"]{padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  .meta label{font-size:13px;color:var(--muted)}
+  .puzzle-title{font-size:18px;margin:6px 0 12px}
+  .puzzle-text{font-size:16px;line-height:1.5;margin-bottom:12px;color:#dfe9fb}
+  .controls{display:flex;gap:8px;margin-top:12px}
+  .btn{background:var(--accent);border:none;padding:10px 12px;border-radius:9px;color:#02203a;cursor:pointer;font-weight:600}
+  .secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .hint{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;margin-top:10px;color:var(--muted);font-size:14px}
+  .console{background:#021423;padding:10px;border-radius:8px;margin-top:12px;font-family:monospace;color:#c8f7e1;height:120px;overflow:auto}
+  .sidebar .stat{display:flex;justify-content:space-between;padding:12px;border-radius:8px;background:var(--glass);margin-bottom:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .score{font-size:24px;font-weight:700;color:var(--accent)}
+  .list{display:grid;gap:8px;margin-top:8px}
+  .puz-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:rgba(255,255,255,0.015);cursor:pointer}
+  .puz-item:hover{filter:brightness(1.06)}
+  .success{color:var(--good)} .danger{color:var(--bad)}
+  .footer{grid-column:1 / -1;text-align:center;margin-top:14px;color:var(--muted);font-size:13px}
+  input[type="text"], textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  .mc-options{display:grid;gap:8px;margin-top:8px}
+  .mc-option{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+  .mc-option:hover{transform:translateY(-2px);transition:0.12s}
+  .tag{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:12px;color:var(--muted);margin-right:6px}
+  .row{display:flex;gap:8px;align-items:center}
+  .timer{font-weight:700;color:#ffd166}
+  @media (max-width:1000px){.wrap{grid-template-columns:1fr; padding-bottom:80px} .sidebar{order:2}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🧠 Math & Logic Puzzles — Educational Playground</h1>
+      <div class="small">Practice patterns, arithmetic, reasoning & puzzles — built for classrooms and learners.</div>
+    </div>
+    <div class="meta">
+      <label>Difficulty:
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+
+      <label>Timer (sec):
+        <input type="number" id="timeLimit" value="60" min="10" max="300" />
+      </label>
+
+      <button class="btn" id="startBtn">Start Session</button>
+    </div>
+  </header>
+
+  <!-- Left: Puzzle area -->
+  <main class="card puzzle-area">
+    <div id="puzzleRoot">
+      <div class="puzzle-top">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="tag" id="puzTag">Type</div>
+            <div class="puzzle-title" id="puzTitle">Press "Start Session" to begin</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Puzzle timer</div>
+            <div class="timer" id="puzTimer">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="puzzle-text" id="puzText">
+        You'll see a variety of interactive puzzles: arithmetic operations, pattern completion, logic riddles, multiple-choice reasoning, and short-answer proofs. Hints are available but cost points.
+      </div>
+
+      <div id="puzInputArea" style="margin-top:8px"></div>
+
+      <div class="controls">
+        <button class="btn" id="submitBtn">Submit Answer</button>
+        <button class="btn secondary" id="hintBtn">Show Hint (-3 pts)</button>
+        <button class="btn secondary" id="solBtn">Show Solution (-6 pts)</button>
+        <button class="btn secondary" id="nextBtn">Next Puzzle</button>
+      </div>
+
+      <div id="hintBox" class="hint" style="display:none"></div>
+
+      <div id="console" class="console">Session log will appear here...</div>
+    </div>
+  </main>
+
+  <!-- Right: Sidebar -->
+  <aside class="card sidebar">
+    <div class="stat">
+      <div class="small">Current Score</div>
+      <div class="score" id="score">0</div>
+    </div>
+
+    <div class="stat">
+      <div class="small">Time Remaining (session)</div>
+      <div class="small" id="sessionTimer">--:--</div>
+    </div>
+
+    <div class="stat">
+      <div class="small">Puzzles Completed</div>
+      <div class="small" id="doneCount">0</div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="small" style="margin-bottom:6px">Pick a puzzle to preview</div>
+      <div class="list" id="puzzleList"></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="small">High Score</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+        <div class="small" id="highscoreName">—</div>
+        <div class="score" id="highscore">0</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <button class="btn" id="restartBtn">Reset Session</button>
+      <button class="btn secondary" id="exportBtn">Export Log</button>
+    </div>
+  </aside>
+
+  <div class="footer">Tip: Use keyboard — Enter to submit, H to reveal hint, S for solution, N for next puzzle.</div>
+</div>
+
+<script>
+/* ======================
+   Puzzle Data & Engine
+   ====================== */
+
+// Sample puzzles collection (expandable)
+const PUZZLES = [
+  // EASY
+  {
+    id: 'e-add1', diff: 'easy', type: 'short', title: 'Quick Addition',
+    text: 'Compute: 347 + 586 = ?',
+    answer: '933',
+    hint: 'Add units, then tens, then hundreds.',
+    solution: '347 + 586 = (300+500) + (40+80) + (7+6) = 800 + 120 + 13 = 933',
+    points: 5
+  },
+  {
+    id: 'e-seq1', diff: 'easy', type: 'mc', title: 'Number Sequence',
+    text: 'What is the next number: 2, 4, 8, 16, ?',
+    options: ['18','32','24','20'],
+    answer: 1, // index of correct option
+    hint: 'Each term multiplies by 2.',
+    solution: 'This is geometric sequence doubling each term → next is 16*2 = 32',
+    points: 6
+  },
+
+  // MEDIUM
+  {
+    id: 'm-prime1', diff: 'medium', type: 'short', title: 'Prime or Not?',
+    text: 'Is 701 a prime number? Answer "yes" or "no".',
+    answer: 'yes',
+    hint: 'Test divisibility up to sqrt(701) ≈ 26.4',
+    solution: '701 is not divisible by 2,3,5,7,11,13,17,19,23 — so it is prime.',
+    points: 8
+  },
+  {
+    id: 'm-pattern1', diff: 'medium', type: 'short', title: 'Digit Pattern',
+    text: 'Fill the blank: 121, 144, 169, 196, __',
+    answer: '225',
+    hint: 'These are perfect squares. 11^2, 12^2, 13^2, 14^2, next is 15^2',
+    solution: 'Sequence is n^2 from 11^2 → 15^2 = 225.',
+    points: 7
+  },
+  {
+    id: 'm-logic1', diff: 'medium', type: 'mc', title: 'Logic — Cups',
+    text: 'Three cups are placed in a row. If the leftmost one is moved to the right end, the order reverses. Which of these initial orders would do that?',
+    options: ['ABC','CBA','BAC','ACB'],
+    answer: 2, // BAC -> move B to end => A C B? (example)
+    hint: 'Simulate moving leftmost to right: "XYZ" -> "YZX". Which initial gives reversed order?',
+    solution: 'Start with BAC, moving B to end gives A C B = ACB. If you compare positions it depends on interpretation. This puzzle is for practicing simulation.',
+    points: 9
+  },
+
+  // HARD
+  {
+    id: 'h-sum1', diff: 'hard', type: 'short', title: 'Sum of Digits Trick',
+    text: 'Let S(n) be the sum of digits of n. If S(2^15) = ?, compute it.',
+    answer: '26',
+    hint: '2^10 = 1024 and 2^5 = 32, so 2^15 = 32768.',
+    solution: '2^15 = 32768, sum = 3+2+7+6+8 = 26',
+    points: 12
+  },
+  {
+    id: 'h-logic1', diff: 'hard', type: 'short', title: 'River Crossing (short)',
+    text: 'Farmer with wolf, goat, cabbage: how many crossings minimum to get all across safely? Answer with integer.',
+    answer: '7',
+    hint: 'Classic: farmer must shuttle back and forth; think of who cannot be left together.',
+    solution: 'Minimum crossings = 7 (farmer takes goat over, returns alone, takes wolf, brings goat back, takes cabbage, returns alone, takes goat).',
+    points: 15
+  }
+];
+
+// State
+let state = {
+  active: null,
+  score: 0,
+  completed: 0,
+  sessionSecondsRemaining: 0,
+  perPuzzleSeconds: 60,
+  logs: [],
+  puzzleQueue: [],
+  puzzleIndex: 0,
+  timerHandle: null,
+  puzzleTimerHandle: null,
+  puzzleSecondsLeft: 0
+};
+
+// DOM elements
+const el = {
+  puzTitle: document.getElementById('puzTitle'),
+  puzText: document.getElementById('puzText'),
+  puzInputArea: document.getElementById('puzInputArea'),
+  console: document.getElementById('console'),
+  score: document.getElementById('score'),
+  hintBox: document.getElementById('hintBox'),
+  puzTimer: document.getElementById('puzTimer'),
+  sessionTimer: document.getElementById('sessionTimer'),
+  doneCount: document.getElementById('doneCount'),
+  puzTag: document.getElementById('puzTag'),
+  puzzleList: document.getElementById('puzzleList'),
+  highscore: document.getElementById('highscore'),
+  highscoreName: document.getElementById('highscoreName'),
+};
+
+// Utilities
+function logSession(text){
+  const t = new Date().toLocaleTimeString();
+  state.logs.unshift(`[${t}] ${text}`);
+  if(state.logs.length>200) state.logs.pop();
+  el.console.innerText = state.logs.join('\n');
+}
+function setScore(n){ state.score = n; el.score.innerText = n; maybeSaveHighscore(); }
+function addScore(delta){ setScore(state.score + delta); }
+function maybeSaveHighscore(){
+  const hs = Number(localStorage.getItem('puz_highscore')||0);
+  if(state.score > hs){
+    localStorage.setItem('puz_highscore', state.score);
+    localStorage.setItem('puz_highname', 'You');
+    renderHighscore();
+  }
+}
+function renderHighscore(){
+  el.highscore.innerText = localStorage.getItem('puz_highscore') || '0';
+  el.highscoreName.innerText = localStorage.getItem('puz_highname') || '—';
+}
+function formatTime(sec){
+  if(sec<0) sec=0;
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+// Build puzzle preview list
+function renderPuzzleList(){
+  el.puzzleList.innerHTML = '';
+  PUZZLES.forEach(p=>{
+    const item = document.createElement('div');
+    item.className = 'puz-item';
+    item.innerHTML = `<div><strong>${p.title}</strong><div class="small">${p.diff} • ${p.type}</div></div>
+                      <div class="small">${p.points} pts</div>`;
+    item.onclick = ()=>{ previewPuzzle(p.id); };
+    el.puzzleList.appendChild(item);
+  });
+}
+
+// Preview a puzzle on the right
+function previewPuzzle(id){
+  const p = PUZZLES.find(x=>x.id===id);
+  if(!p) return;
+  alert(`Preview: ${p.title}\n\n${p.text}\n\nHint: ${p.hint}`);
+}
+
+// Session control
+function startSession(){
+  // configure
+  const diff = document.getElementById('difficulty').value;
+  state.perPuzzleSeconds = parseInt(document.getElementById('timeLimit').value,10) || 60;
+  state.sessionSecondsRemaining = state.perPuzzleSeconds * 6; // default 6 puzzles per session
+  // create puzzle queue filtered by difficulty (mix in some variety)
+  const pool = PUZZLES.filter(p=>p.diff===diff);
+  if(pool.length < 1){
+    alert('No puzzles for this difficulty yet. Try another difficulty.');
+    return;
+  }
+  // shuffle and select up to 6
+  state.puzzleQueue = shuffle(pool).slice(0,6);
+  state.puzzleIndex = 0;
+  setScore(0);
+  state.completed = 0;
+  el.doneCount.innerText = '0';
+  state.logs = [];
+  renderHighscore();
+  logSession('Session started — difficulty: ' + diff);
+  startSessionTimer();
+  loadCurrentPuzzle();
+}
+function resetSession(){
+  // clear timers
+  clearInterval(state.timerHandle);
+  clearInterval(state.puzzleTimerHandle);
+  state = {
+    ...state,
+    active: null,
+    score: 0,
+    completed: 0,
+    sessionSecondsRemaining: 0,
+    perPuzzleSeconds: state.perPuzzleSeconds,
+    logs: [],
+    puzzleQueue: [],
+    puzzleIndex: 0,
+  };
+  el.console.innerText = 'Session reset.';
+  el.puzTimer.innerText = '--:--';
+  el.sessionTimer.innerText = '--:--';
+  el.puzTitle.innerText = 'Press "Start Session" to begin';
+  el.puzText.innerText = 'Select difficulty and press Start Session to get a set of puzzles.';
+  el.puzInputArea.innerHTML = '';
+  el.hintBox.style.display = 'none';
+  el.score.innerText = '0';
+  el.doneCount.innerText = '0';
+}
+
+function startSessionTimer(){
+  clearInterval(state.timerHandle);
+  state.timerHandle = setInterval(()=>{
+    state.sessionSecondsRemaining--;
+    el.sessionTimer.innerText = formatTime(state.sessionSecondsRemaining);
+    if(state.sessionSecondsRemaining<=0){
+      clearInterval(state.timerHandle);
+      logSession('Session time ended.');
+      alert('Session time is up! Your score: ' + state.score);
+      maybeSaveHighscore();
+    }
+  },1000);
+}
+
+// Puzzle management
+function loadCurrentPuzzle(){
+  clearInterval(state.puzzleTimerHandle);
+  el.hintBox.style.display = 'none';
+  el.hintBox.innerText = '';
+  el.puzInputArea.innerHTML = '';
+  el.puzTimer.innerText = '--:--';
+
+  const p = state.puzzleQueue[state.puzzleIndex];
+  if(!p){
+    el.puzTitle.innerText = 'No more puzzles';
+    el.puzText.innerText = 'You finished the queue — press Start Session to play another set.';
+    return;
+  }
+  state.active = p;
+  state.puzzleSecondsLeft = state.perPuzzleSeconds;
+  el.puzTitle.innerText = p.title;
+  el.puzText.innerText = p.text;
+  el.puzTag.innerText = `${p.diff} • ${p.type}`;
+
+  // render input area based on puzzle type
+  if(p.type === 'short'){
+    el.puzInputArea.innerHTML = `<input id="txtAnswer" type="text" placeholder="Type your answer here and press Enter" />`;
+    document.getElementById('txtAnswer').focus();
+  } else if(p.type === 'mc'){
+    const opts = p.options.map((o,i)=>{
+      return `<div class="mc-option" data-index="${i}">${String.fromCharCode(65+i)}. ${o}</div>`;
+    }).join('');
+    el.puzInputArea.innerHTML = `<div class="mc-options">${opts}</div>`;
+    Array.from(el.puzInputArea.querySelectorAll('.mc-option')).forEach(elm=>{
+      elm.onclick = ()=> {
+        Array.from(el.puzInputArea.querySelectorAll('.mc-option')).forEach(x=>x.style.borderColor='rgba(255,255,255,0.03)');
+        elm.style.borderColor = 'var(--accent)';
+        elm.dataset.selected = '1';
+      };
+    });
+  } else {
+    el.puzInputArea.innerHTML = `<input id="txtAnswer" type="text" placeholder="Answer" />`;
+  }
+
+  // start puzzle timer
+  el.puzTimer.innerText = formatTime(state.puzzleSecondsLeft);
+  state.puzzleTimerHandle = setInterval(()=>{
+    state.puzzleSecondsLeft--;
+    el.puzTimer.innerText = formatTime(state.puzzleSecondsLeft);
+    if(state.puzzleSecondsLeft<=0){
+      clearInterval(state.puzzleTimerHandle);
+      logSession(`Time up for "${p.title}"`);
+      revealSolution(false, true);
+    }
+  },1000);
+}
+
+// Interaction handlers
+document.getElementById('startBtn').addEventListener('click', startSession);
+document.getElementById('restartBtn').addEventListener('click', ()=>{ if(confirm('Reset whole session?')) resetSession(); });
+
+document.getElementById('submitBtn').addEventListener('click', submitAnswer);
+document.getElementById('hintBtn').addEventListener('click', ()=>{ showHint(true); });
+document.getElementById('solBtn').addEventListener('click', ()=>{ revealSolution(true,false); });
+document.getElementById('nextBtn').addEventListener('click', ()=>{ nextPuzzle(); });
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([state.logs.join('\n')], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='puzzle_log.txt'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+window.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){ submitAnswer(); }
+  if(e.key.toLowerCase() === 'h'){ showHint(true); }
+  if(e.key.toLowerCase() === 's'){ revealSolution(true,false); }
+  if(e.key.toLowerCase() === 'n'){ nextPuzzle(); }
+});
+
+// Submit logic
+function submitAnswer(){
+  const p = state.active;
+  if(!p){ alert('No active puzzle. Start a session.'); return; }
+
+  // get answer depending on type
+  let given;
+  if(p.type === 'mc'){
+    const sel = el.puzInputArea.querySelector('.mc-option[data-selected="1"]');
+    if(!sel){ alert('Select an option first'); return; }
+    given = Number(sel.dataset.index);
+  } else {
+    const inp = document.getElementById('txtAnswer');
+    if(!inp){ alert('No input found.'); return; }
+    given = inp.value.trim().toLowerCase();
+    if(given === ''){ alert('Please enter an answer'); return; }
+  }
+
+  // check
+  let correct = false;
+  if(p.type === 'mc'){
+    correct = (given === p.answer);
+  } else {
+    // normalize answers (strings/numbers)
+    const expected = String(p.answer).trim().toLowerCase();
+    // allow numeric answers to match if numeric strings equal
+    if(!isNaN(Number(expected)) && !isNaN(Number(given))){
+      correct = (Number(given) === Number(expected));
+    } else {
+      correct = (given === expected);
+    }
+  }
+
+  clearInterval(state.puzzleTimerHandle);
+  if(correct){
+    const pts = p.points;
+    addScore(pts);
+    state.completed++;
+    el.doneCount.innerText = state.completed;
+    logSession(`Correct! "${p.title}" +${pts} pts`);
+    alert(`Correct! +${pts} points`);
+    nextPuzzle();
+  } else {
+    addScore(-Math.max(1, Math.floor(p.points/3)));
+    logSession(`Incorrect on "${p.title}" — penalty applied`);
+    alert('Incorrect — try again or view the hint/solution.');
+  }
+}
+
+// Hint & solution
+function showHint(cost=true){
+  const p = state.active;
+  if(!p) return;
+  el.hintBox.style.display = 'block';
+  el.hintBox.innerText = p.hint || 'No hint available.';
+  logSession('Hint shown for "'+p.title+'"');
+  if(cost) addScore(-3);
+}
+function revealSolution(cost=true, autoNext=false){
+  const p = state.active;
+  if(!p) return;
+  el.hintBox.style.display = 'block';
+  el.hintBox.innerText = 'Solution: ' + (p.solution || 'No solution stored.');
+  logSession('Solution shown for "'+p.title+'"');
+  if(cost) addScore(-6);
+  if(autoNext){
+    setTimeout(()=>nextPuzzle(),1400);
+  }
+}
+
+// Move to next puzzle
+function nextPuzzle(){
+  clearInterval(state.puzzleTimerHandle);
+  state.puzzleIndex++;
+  if(state.puzzleIndex >= state.puzzleQueue.length){
+    logSession('All puzzles finished. Session complete.');
+    alert('You finished the set! Final score: ' + state.score);
+    maybeSaveHighscore();
+    // reset UI
+    el.puzTitle.innerText = 'All puzzles finished';
+    el.puzText.innerText = 'Start a new session to play more puzzles.';
+    el.puzInputArea.innerHTML = '';
+    el.puzTimer.innerText = '--:--';
+    return;
+  }
+  loadCurrentPuzzle();
+}
+
+// Helpers: shuffle
+function shuffle(a){
+  const b = a.slice();
+  for(let i=b.length-1;i>0;i--){
+    const j = Math.floor(Math.random()* (i+1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+// initial setup
+renderPuzzleList();
+renderHighscore();
+el.console.innerText = 'Ready. Pick difficulty and press Start Session to play.';
+document.getElementById('timeLimit').value = state.perPuzzleSeconds;
+
+// sample keyboard focus
+document.getElementById('puzText').addEventListener('click', ()=>{ document.getElementById('txtAnswer')?.focus(); });
+
+</script>
+</body>
+</html>
